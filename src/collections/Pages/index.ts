@@ -1,18 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '../../access/authenticated'
-import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
-import { Archive } from '../../blocks/ArchiveBlock/config'
-import { CallToAction } from '../../blocks/CallToAction/config'
-import { Content } from '../../blocks/Content/config'
-import { FormBlock } from '../../blocks/Form/config'
-import { MediaBlock } from '../../blocks/MediaBlock/config'
-import { hero } from '@/heros/config'
 import { slugField } from 'payload'
-import { populatePublishedAt } from '../../hooks/populatePublishedAt'
-import { generatePreviewPath } from '../../utilities/generatePreviewPath'
-import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
-
 import {
   MetaDescriptionField,
   MetaImageField,
@@ -21,27 +9,38 @@ import {
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
 
+import { authenticated } from '@/access/authenticated'
+import { authenticatedOrPublished } from '@/access/authenticatedOrPublished'
+import { blockConfigs } from '@/blocks'
+import { populatePublishedAt } from '@/hooks/populatePublishedAt'
+import { generatePreviewPath } from '@/utilities/generatePreviewPath'
+import { revalidateDelete, revalidatePage } from './hooks/revalidatePage'
+
+/**
+ * Pages — the layout builder. `layout` is the blocks field that exposes the
+ * whole Bifor House block library in the admin "Dodaj blok" picker.
+ * The home page is the one with slug `home`; it is served at `/`.
+ */
 export const Pages: CollectionConfig<'pages'> = {
   slug: 'pages',
+  labels: { singular: 'Strona', plural: 'Strony' },
   access: {
     create: authenticated,
     delete: authenticated,
     read: authenticatedOrPublished,
     update: authenticated,
   },
-  // This config controls what's populated by default when a page is referenced
-  // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property
-  // Type safe if the collection slug generic is passed to `CollectionConfig` - `CollectionConfig<'pages'>
+  // Controls what gets populated by default when a page is referenced (e.g. by a CTA).
   defaultPopulate: {
     title: true,
     slug: true,
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
-          slug: data?.slug,
+          slug: data?.slug as string,
           collection: 'pages',
           req,
         }),
@@ -58,28 +57,29 @@ export const Pages: CollectionConfig<'pages'> = {
     {
       name: 'title',
       type: 'text',
+      label: 'Tytuł',
       required: true,
     },
     {
       type: 'tabs',
       tabs: [
         {
-          fields: [hero],
-          label: 'Hero',
-        },
-        {
+          label: 'Układ strony',
+          description: 'Składaj stronę z gotowych bloków z biblioteki Bifor House.',
           fields: [
             {
               name: 'layout',
               type: 'blocks',
-              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock],
+              label: 'Bloki',
+              labels: { singular: 'Blok', plural: 'Bloki' },
+              blocks: blockConfigs,
+              minRows: 1,
               required: true,
               admin: {
                 initCollapsed: true,
               },
             },
           ],
-          label: 'Content',
         },
         {
           name: 'meta',
@@ -92,17 +92,18 @@ export const Pages: CollectionConfig<'pages'> = {
             }),
             MetaTitleField({
               hasGenerateFn: true,
+              overrides: { label: 'Tytuł meta' },
             }),
             MetaImageField({
               relationTo: 'media',
+              overrides: {
+                label: 'Obraz udostępniania (Open Graph)',
+                admin: { description: 'Widoczny po udostępnieniu linku w social media.' },
+              },
             }),
-
-            MetaDescriptionField({}),
+            MetaDescriptionField({ overrides: { label: 'Opis meta' } }),
             PreviewField({
-              // if the `generateUrl` function is configured
               hasGenerateFn: true,
-
-              // field paths to match the target field for data
               titlePath: 'meta.title',
               descriptionPath: 'meta.description',
             }),
@@ -113,6 +114,7 @@ export const Pages: CollectionConfig<'pages'> = {
     {
       name: 'publishedAt',
       type: 'date',
+      label: 'Data publikacji',
       admin: {
         position: 'sidebar',
       },
@@ -127,7 +129,7 @@ export const Pages: CollectionConfig<'pages'> = {
   versions: {
     drafts: {
       autosave: {
-        interval: 100, // We set this interval for optimal live preview
+        interval: 100, // optimal for live preview
       },
       schedulePublish: true,
     },

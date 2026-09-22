@@ -1,31 +1,26 @@
-version: '3'
-
+# Local development database.  Start with `pnpm db:up`, stop with `pnpm db:down`,
+# wipe and recreate with `pnpm db:reset`.
+#
+# Matching connection string for .env:
+#   DATABASE_URL=postgres://bifor:bifor@127.0.0.1:5432/bifor_house
 services:
-  payload:
-    image: node:18-alpine
+  db:
+    image: postgres:17-alpine
+    container_name: bifor-house-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bifor
+      POSTGRES_PASSWORD: bifor
+      POSTGRES_DB: bifor_house
     ports:
-      - '3000:3000'
+      - '5432:5432'
     volumes:
-      - .:/home/node/app
-      - node_modules:/home/node/app/node_modules
-    working_dir: /home/node/app/
-    command: sh -c "yarn install && yarn dev"
-    depends_on:
-      - mongo
-    env_file:
-      - .env
-
-  mongo:
-    image: mongo:latest
-    ports:
-      - '27017:27017'
-    command:
-      - --storageEngine=wiredTiger
-    volumes:
-      - data:/data/db
-    logging:
-      driver: none
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U bifor -d bifor_house']
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
-  data:
-  node_modules:
+  pgdata:

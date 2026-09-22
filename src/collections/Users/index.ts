@@ -4,6 +4,7 @@ import { authenticated } from '../../access/authenticated'
 
 export const Users: CollectionConfig = {
   slug: 'users',
+  labels: { singular: 'Użytkownik', plural: 'Użytkownicy' },
   access: {
     admin: authenticated,
     create: authenticated,
@@ -20,6 +21,7 @@ export const Users: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+      label: 'Imię i nazwisko',
     },
   ],
   timestamps: true,

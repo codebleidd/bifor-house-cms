@@ -1,88 +1,77 @@
 'use client'
 
-import type { PayloadAdminBarProps, PayloadMeUser } from '@payloadcms/admin-bar'
+import { useRouter } from 'next/navigation'
+import React, { useEffect, useState } from 'react'
 
 import { cn } from '@/utilities/ui'
-import { useSelectedLayoutSegments } from 'next/navigation'
-import { PayloadAdminBar } from '@payloadcms/admin-bar'
-import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { getClientSideURL } from '@/utilities/getURL'
 
 import './index.scss'
 
-import { getClientSideURL } from '@/utilities/getURL'
+/**
+ * Polish replacement for `@payloadcms/admin-bar`, whose button texts are
+ * hard-coded in English. Shows only when a Payload user is logged in.
+ */
+
+type MeResponse = { user?: { email?: string; id?: number | string } | null }
 
 const baseClass = 'admin-bar'
 
-const collectionLabels = {
-  pages: {
-    plural: 'Pages',
-    singular: 'Page',
-  },
-  posts: {
-    plural: 'Posts',
-    singular: 'Post',
-  },
-  projects: {
-    plural: 'Projects',
-    singular: 'Project',
-  },
-}
-
-const Title: React.FC = () => <span>Dashboard</span>
-
-export const AdminBar: React.FC<{
-  adminBarProps?: PayloadAdminBarProps
-}> = (props) => {
-  const { adminBarProps } = props || {}
-  const segments = useSelectedLayoutSegments()
-  const [show, setShow] = useState(false)
-  const collection = (
-    collectionLabels[segments?.[1] as keyof typeof collectionLabels] ? segments[1] : 'pages'
-  ) as keyof typeof collectionLabels
+export const AdminBar: React.FC<{ adminBarProps?: { preview?: boolean } }> = ({
+  adminBarProps,
+}) => {
+  const preview = Boolean(adminBarProps?.preview)
+  const [email, setEmail] = useState<string | null>(null)
   const router = useRouter()
+  const cmsURL = getClientSideURL()
 
-  const onAuthChange = React.useCallback((user: PayloadMeUser) => {
-    setShow(Boolean(user?.id))
-  }, [])
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${cmsURL}/api/users/me`, { credentials: 'include' })
+      .then((res) => (res.ok ? (res.json() as Promise<MeResponse>) : null))
+      .then((data) => {
+        if (!cancelled) setEmail(data?.user?.email ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setEmail(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [cmsURL])
+
+  if (!email) return null
+
+  const exitPreview = () => {
+    fetch('/next/exit-preview').then(() => {
+      router.push('/')
+      router.refresh()
+    })
+  }
 
   return (
     <div
-      className={cn(baseClass, 'py-2 bg-black text-white', {
-        block: show,
-        hidden: !show,
-      })}
+      className={cn(
+        baseClass,
+        'fixed inset-x-0 bottom-0 z-70 border-t border-white/10 bg-bg-1/95 py-3 text-ink backdrop-blur-md',
+      )}
     >
-      <div className="container">
-        <PayloadAdminBar
-          {...adminBarProps}
-          className="py-2 text-white"
-          classNames={{
-            controls: 'font-medium text-white',
-            logo: 'text-white',
-            user: 'text-white',
-          }}
-          cmsURL={getClientSideURL()}
-          collectionSlug={collection}
-          collectionLabels={{
-            plural: collectionLabels[collection]?.plural || 'Pages',
-            singular: collectionLabels[collection]?.singular || 'Page',
-          }}
-          logo={<Title />}
-          onAuthChange={onAuthChange}
-          onPreviewExit={() => {
-            fetch('/next/exit-preview').then(() => {
-              router.push('/')
-              router.refresh()
-            })
-          }}
-          style={{
-            backgroundColor: 'transparent',
-            padding: 0,
-            position: 'relative',
-            zIndex: 'unset',
-          }}
-        />
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-2 px-4 text-sm sm:px-8">
+        <a href={`${cmsURL}/admin`} className="font-semibold">
+          Panel
+        </a>
+        <span className="text-muted-2">{email}</span>
+        <a href={`${cmsURL}/admin/collections/pages/create`} className="font-medium">
+          Nowa strona
+        </a>
+        {preview && (
+          <button type="button" onClick={exitPreview} className="cursor-pointer font-medium">
+            Wyjdź z trybu podglądu
+          </button>
+        )}
+        <a href={`${cmsURL}/admin/logout`} className="ml-auto font-medium">
+          Wyloguj
+        </a>
       </div>
     </div>
   )

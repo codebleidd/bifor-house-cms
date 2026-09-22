@@ -4,4 +4,15 @@
   @include small-break {
     display: none;
   }
+
+  a,
+  button {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover,
+  button:hover {
+    color: var(--color-neon-cyan, #34e7ff);
+  }
 }

@@ -1,48 +1,41 @@
 import type { Metadata } from 'next'
 
-import type { Media, Page, Post, Config } from '../payload-types'
+import type { Config, Media, Page } from '@/payload-types'
 
-import { mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
+import { mergeOpenGraph } from './mergeOpenGraph'
+
+const SITE_NAME = 'Bifor House'
 
 const getImageURL = (image?: Media | Config['db']['defaultIDType'] | null) => {
+  if (!image || typeof image !== 'object' || !('url' in image)) return undefined
+
   const serverUrl = getServerSideURL()
+  const ogUrl = image.sizes?.og?.url
 
-  let url = serverUrl + '/website-template-OG.webp'
-
-  if (image && typeof image === 'object' && 'url' in image) {
-    const ogUrl = image.sizes?.og?.url
-
-    url = ogUrl ? serverUrl + ogUrl : serverUrl + image.url
-  }
-
-  return url
+  return ogUrl ? serverUrl + ogUrl : image.url ? serverUrl + image.url : undefined
 }
 
-export const generateMeta = async (args: {
-  doc: Partial<Page> | Partial<Post> | null
-}): Promise<Metadata> => {
+export const generateMeta = async (args: { doc: Partial<Page> | null }): Promise<Metadata> => {
   const { doc } = args
 
   const ogImage = getImageURL(doc?.meta?.image)
 
   const title = doc?.meta?.title
-    ? doc?.meta?.title + ' | Payload Website Template'
-    : 'Payload Website Template'
+    ? doc.meta.title
+    : doc?.title
+      ? `${doc.title} · ${SITE_NAME}`
+      : SITE_NAME
+
+  const description = doc?.meta?.description || undefined
 
   return {
-    description: doc?.meta?.description,
+    description,
     openGraph: mergeOpenGraph({
-      description: doc?.meta?.description || '',
-      images: ogImage
-        ? [
-            {
-              url: ogImage,
-            },
-          ]
-        : undefined,
+      description: description || '',
+      images: ogImage ? [{ url: ogImage }] : undefined,
       title,
-      url: Array.isArray(doc?.slug) ? doc?.slug.join('/') : '/',
+      url: doc?.slug && doc.slug !== 'home' ? `/${doc.slug}` : '/',
     }),
     title,
   }

@@ -7,9 +7,9 @@ import './index.scss'
 
 const SuccessMessage: React.FC = () => (
   <div>
-    Database seeded! You can now{' '}
+    Baza zasilona przykładową treścią! Możesz teraz{' '}
     <a target="_blank" href="/">
-      visit your website
+      zobaczyć stronę
     </a>
   </div>
 )
@@ -24,15 +24,15 @@ export const SeedButton: React.FC = () => {
       e.preventDefault()
 
       if (seeded) {
-        toast.info('Database already seeded.')
+        toast.info('Baza jest już zasilona przykładową treścią.')
         return
       }
       if (loading) {
-        toast.info('Seeding already in progress.')
+        toast.info('Zasilanie bazy jest już w toku.')
         return
       }
       if (error) {
-        toast.error(`An error occurred, please refresh and try again.`)
+        toast.error('Wystąpił błąd, odśwież stronę i spróbuj ponownie.')
         return
       }
 
@@ -48,7 +48,7 @@ export const SeedButton: React.FC = () => {
                     resolve(true)
                     setSeeded(true)
                   } else {
-                    reject('An error occurred while seeding.')
+                    reject('Wystąpił błąd podczas zasilania bazy.')
                   }
                 })
                 .catch((error) => {
@@ -59,9 +59,9 @@ export const SeedButton: React.FC = () => {
             }
           }),
           {
-            loading: 'Seeding with data....',
+            loading: 'Zasilanie bazy przykładową treścią...',
             success: <SuccessMessage />,
-            error: 'An error occurred while seeding.',
+            error: 'Wystąpił błąd podczas zasilania bazy.',
           },
         )
       } catch (err) {
@@ -73,14 +73,14 @@ export const SeedButton: React.FC = () => {
   )
 
   let message = ''
-  if (loading) message = ' (seeding...)'
-  if (seeded) message = ' (done!)'
-  if (error) message = ` (error: ${error})`
+  if (loading) message = ' (zasilanie w toku...)'
+  if (seeded) message = ' (gotowe!)'
+  if (error) message = ` (błąd: ${error})`
 
   return (
     <Fragment>
       <button className="seedButton" onClick={handleClick}>
-        Seed your database
+        Zasil bazę przykładową treścią
       </button>
       {message}
     </Fragment>

@@ -3,16 +3,18 @@ import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
+// `@payloadcms/translations` is not a direct dependency; payload re-exports the
+// language packs under `payload/i18n/*`.
+import { pl } from 'payload/i18n/pl'
 
-import { Categories } from './collections/Categories'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
-import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
-import { Footer } from './Footer/config'
-import { Header } from './Header/config'
+import { Footer } from './globals/Footer'
+import { Navigation } from './globals/Navigation'
+import { SiteSettings } from './globals/SiteSettings'
 import { plugins } from './plugins'
-import { defaultLexical } from '@/fields/defaultLexical'
+import { richTextEditor } from './fields/richTextEditor'
 import { getServerSideURL } from './utilities/getURL'
 
 const filename = fileURLToPath(import.meta.url)
@@ -20,16 +22,25 @@ const dirname = path.dirname(filename)
 
 export default buildConfig({
   admin: {
+    // date-fns pattern rendered with the Polish locale, e.g. "22 września 2026, 10:57"
+    dateFormat: 'd MMMM yyyy, HH:mm',
     components: {
-      // The `BeforeLogin` component renders a message that you see while logging into your admin panel.
-      // Feel free to delete this at any time. Simply remove the line below.
-      beforeLogin: ['@/components/BeforeLogin'],
-      // The `BeforeDashboard` component renders the 'welcome' block that you see after logging into your admin panel.
-      // Feel free to delete this at any time. Simply remove the line below.
+      // Welcome block shown on the admin dashboard (seeding shortcut).
       beforeDashboard: ['@/components/BeforeDashboard'],
+      graphics: {
+        Logo: '@/components/AdminGraphics#AdminLogo',
+        Icon: '@/components/AdminGraphics#AdminIcon',
+      },
     },
     importMap: {
       baseDir: path.resolve(dirname),
+    },
+    meta: {
+      titleSuffix: '· Bifor House',
+      icons: [
+        { rel: 'icon', type: 'image/svg+xml', url: '/logo.svg' },
+        { rel: 'icon', sizes: '32x32', url: '/favicon.ico' },
+      ],
     },
     user: Users.slug,
     livePreview: {
@@ -37,14 +48,14 @@ export default buildConfig({
         {
           label: 'Mobile',
           name: 'mobile',
-          width: 375,
-          height: 667,
+          width: 390,
+          height: 844,
         },
         {
           label: 'Tablet',
           name: 'tablet',
-          width: 768,
-          height: 1024,
+          width: 834,
+          height: 1112,
         },
         {
           label: 'Desktop',
@@ -55,16 +66,37 @@ export default buildConfig({
       ],
     },
   },
-  // This config helps us configure global or default features that the other editors can inherit
-  editor: defaultLexical,
+  // Global default editor — every `richText` field inherits it.
+  editor: richTextEditor,
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
     },
+    // Dev: Drizzle pushes the schema on boot. Prod: run `pnpm migrate`.
+    push: process.env.NODE_ENV !== 'production',
+    migrationDir: path.resolve(dirname, 'migrations'),
   }),
-  collections: [Pages, Posts, Media, Categories, Users],
+  collections: [Pages, Media, Users],
   cors: [getServerSideURL()].filter(Boolean),
-  globals: [Header, Footer],
+  globals: [Navigation, Footer, SiteSettings],
+  i18n: {
+    // Polish only: with `en` listed, browsers sending Accept-Language: en get the English pack.
+    supportedLanguages: { pl },
+    fallbackLanguage: 'pl',
+    translations: {
+      // plugin-redirects ships no Polish pack; without these the admin logs "key not found".
+      pl: {
+        'plugin-redirects': {
+          customUrl: 'Własny adres URL',
+          documentToRedirect: 'Dokument docelowy',
+          fromUrl: 'Adres źródłowy (od)',
+          internalLink: 'Link wewnętrzny',
+          redirectType: 'Typ przekierowania',
+          toUrlType: 'Rodzaj adresu docelowego',
+        },
+      },
+    },
+  },
   plugins,
   secret: process.env.PAYLOAD_SECRET,
   sharp,

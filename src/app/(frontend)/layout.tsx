@@ -1,53 +1,80 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
+import type React from 'react'
 
-import { cn } from '@/utilities/ui'
-import { GeistMono } from 'geist/font/mono'
-import { GeistSans } from 'geist/font/sans'
-import React from 'react'
-
-import { AdminBar } from '@/components/AdminBar'
-import { Footer } from '@/Footer/Component'
-import { Header } from '@/Header/Component'
-import { Providers } from '@/providers'
-import { InitTheme } from '@/providers/Theme/InitTheme'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { Press_Start_2P, Space_Grotesk } from 'next/font/google'
 import { draftMode } from 'next/headers'
 
-import './globals.css'
+import { AdminBar } from '@/components/AdminBar'
+import BookingDialog from '@/components/BookingDialog'
+import BookingProvider from '@/components/BookingProvider'
+import Footer from '@/components/Footer'
+import Navbar from '@/components/Navbar'
+import { getCachedGlobal } from '@/utilities/getGlobals'
 import { getServerSideURL } from '@/utilities/getURL'
+import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+
+import './globals.css'
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-space-grotesk',
+  display: 'swap',
+})
+
+const pressStart = Press_Start_2P({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-press-start',
+  display: 'swap',
+})
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { isEnabled } = await draftMode()
 
+  const [navigation, footer, settings] = await Promise.all([
+    getCachedGlobal('navigation', 1)(),
+    getCachedGlobal('footer', 0)(),
+    getCachedGlobal('siteSettings', 0)(),
+  ])
+
+  const activities = settings?.bookingActivities
+    ?.map((activity) => activity.name)
+    .filter((name): name is string => Boolean(name))
+
   return (
-    <html className={cn(GeistSans.variable, GeistMono.variable)} lang="en" suppressHydrationWarning>
+    <html className={`${spaceGrotesk.variable} ${pressStart.variable}`} lang="pl">
       <head>
-        <InitTheme />
         <link href="/favicon.ico" rel="icon" sizes="32x32" />
-        <link href="/favicon.svg" rel="icon" type="image/svg+xml" />
+        <link href="/logo.svg" rel="icon" type="image/svg+xml" />
       </head>
       <body>
-        <Providers>
-          <AdminBar
-            adminBarProps={{
-              preview: isEnabled,
-            }}
-          />
-
-          <Header />
-          {children}
-          <Footer />
-        </Providers>
+        <BookingProvider activities={activities}>
+          <AdminBar adminBarProps={{ preview: isEnabled }} />
+          <div className="scanlines" />
+          <Navbar navigation={navigation} brandName={settings?.brandName} />
+          <main>{children}</main>
+          <Footer footer={footer} settings={settings} />
+          <BookingDialog />
+        </BookingProvider>
       </body>
     </html>
   )
 }
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#08060f',
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(getServerSideURL()),
+  title: 'Bifor House — konsole, simracing, planszówki, dart',
+  description:
+    'Bifor House — Krowoderska 58/4, Kraków. Lokal BYOB w centrum Krakowa: konsole, simracing, planszówki, dart i imprezy okolicznościowe.',
   openGraph: mergeOpenGraph(),
   twitter: {
     card: 'summary_large_image',
-    creator: '@payloadcms',
   },
 }

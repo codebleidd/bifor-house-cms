@@ -1,16 +1,19 @@
 import type React from 'react'
-import type { Page, Post } from '@/payload-types'
 
-import { getCachedDocument } from '@/utilities/getDocument'
-import { getCachedRedirects } from '@/utilities/getRedirects'
 import { notFound, redirect } from 'next/navigation'
+
+import type { Page } from '@/payload-types'
+import { getCachedDocumentById } from '@/utilities/getDocument'
+import { getCachedRedirects } from '@/utilities/getRedirects'
 
 interface Props {
   disableNotFound?: boolean
   url: string
 }
 
-/* This component helps us with SSR based dynamic redirects */
+const pathFor = (slug?: string | null) => (!slug || slug === 'home' ? '/' : `/${slug}`)
+
+/* SSR-based dynamic redirects, driven by the redirects collection. */
 export const PayloadRedirects: React.FC<Props> = async ({ disableNotFound, url }) => {
   const redirects = await getCachedRedirects()()
 
@@ -21,25 +24,21 @@ export const PayloadRedirects: React.FC<Props> = async ({ disableNotFound, url }
       redirect(redirectItem.to.url)
     }
 
-    let redirectUrl: string
+    const reference = redirectItem.to?.reference
 
-    if (typeof redirectItem.to?.reference?.value === 'string') {
-      const collection = redirectItem.to?.reference?.relationTo
-      const id = redirectItem.to?.reference?.value
+    if (reference) {
+      let page: Page | undefined
 
-      const document = (await getCachedDocument(collection, id)()) as Page | Post
-      redirectUrl = `${redirectItem.to?.reference?.relationTo !== 'pages' ? `/${redirectItem.to?.reference?.relationTo}` : ''}/${
-        document?.slug
-      }`
-    } else {
-      redirectUrl = `${redirectItem.to?.reference?.relationTo !== 'pages' ? `/${redirectItem.to?.reference?.relationTo}` : ''}/${
-        typeof redirectItem.to?.reference?.value === 'object'
-          ? redirectItem.to?.reference?.value?.slug
-          : ''
-      }`
+      if (typeof reference.value === 'object' && reference.value !== null) {
+        page = reference.value as Page
+      } else if (reference.value) {
+        page = (await getCachedDocumentById('pages', String(reference.value))()) as Page | undefined
+      }
+
+      const redirectUrl = pathFor(page?.slug)
+
+      if (redirectUrl) redirect(redirectUrl)
     }
-
-    if (redirectUrl) redirect(redirectUrl)
   }
 
   if (disableNotFound) return null
