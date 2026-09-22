@@ -9,6 +9,7 @@ import BookingDialog from '@/components/BookingDialog'
 import BookingProvider from '@/components/BookingProvider'
 import Footer from '@/components/Footer'
 import Navbar from '@/components/Navbar'
+import CursorOrb from '@/components/CursorOrb'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { getServerSideURL } from '@/utilities/getURL'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BookingProvider activities={activities}>
           <AdminBar adminBarProps={{ preview: isEnabled }} />
           <div className="scanlines" />
+          <CursorOrb />
           <Navbar navigation={navigation} brandName={settings?.brandName} />
           <main>{children}</main>
           <Footer footer={footer} settings={settings} />
