@@ -52,6 +52,20 @@ pnpm generate:types # after any schema change
 pnpm typecheck && pnpm lint
 ```
 
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub issues in `codebleidd/bifor-house-cms` (public), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 # This is NOT the Next.js you know
