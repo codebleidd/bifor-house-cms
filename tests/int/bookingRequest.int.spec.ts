@@ -75,11 +75,12 @@ beforeEach(() => {
   vi.stubEnv('BOOKING_EMAIL_TO', INBOX)
   vi.stubEnv('TELEGRAM_BOT_TOKEN', TOKEN)
   vi.stubEnv('TELEGRAM_CHAT_ID', CHAT_ID)
-  // The only fakes are the HTTP APIs of Resend and Telegram.
+  // Faked: the HTTP APIs of Resend and Telegram (and `after` above, which needs a Next.js server).
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input).startsWith('https://api.telegram.org/')) {
       expect(String(input)).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`)
       telegram.push(JSON.parse(String(init?.body)))
+      init?.signal?.throwIfAborted()
       return telegramResponse()
     }
     if (String(input) !== 'https://api.resend.com/emails') return realFetch(input, init)
@@ -325,6 +326,15 @@ describe('POST /api/booking', () => {
       [
         'cannot be reached',
         () => {
+          throw new TypeError('fetch failed', {
+            cause: new Error('getaddrinfo ENOTFOUND api.telegram.org'),
+          })
+        },
+        'ENOTFOUND',
+      ],
+      [
+        'has a malformed token',
+        () => {
           throw new TypeError(`Failed to parse URL from https://api.telegram.org/bot${TOKEN}/`)
         },
         'Failed to parse URL',
@@ -344,6 +354,39 @@ describe('POST /api/booking', () => {
         expect(logged).not.toContain('Anna')
       },
     )
+
+    it('still succeeds when only the second Telegram message fails', async () => {
+      telegramResponse = () =>
+        telegram.length === 1
+          ? Response.json({ ok: true, result: { message_id: 1 } })
+          : Response.json(
+              { ok: false, error_code: 429, description: 'Too Many Requests: retry after 5' },
+              { status: 429 },
+            )
+
+      expect((await submit(validRequest)).status).toBe(200)
+      await finishBackground()
+
+      expect(telegram).toHaveLength(2) // no retries
+      expect(logged).toContain('Too Many Requests')
+    })
+
+    it('gives up on Telegram after 5 seconds', async () => {
+      const timeout = vi
+        .spyOn(AbortSignal, 'timeout')
+        .mockReturnValue(
+          AbortSignal.abort(
+            new DOMException('The operation was aborted due to timeout', 'TimeoutError'),
+          ),
+        )
+
+      expect((await submit(validRequest)).status).toBe(200)
+      await finishBackground()
+
+      expect(timeout).toHaveBeenCalledWith(5000)
+      expect(telegram).toHaveLength(1)
+      expect(logged).toContain('aborted due to timeout')
+    })
 
     it('fails visibly when no recipient is configured', async () => {
       vi.stubEnv('BOOKING_EMAIL_TO', '')

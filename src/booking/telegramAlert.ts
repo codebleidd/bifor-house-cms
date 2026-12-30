@@ -36,8 +36,9 @@ export async function sendTelegramAlert(code: string) {
       disable_notification: true,
     })
   } catch (err) {
-    // Only the message, and never the token: it is part of the URL that errors can quote.
-    const reason = err instanceof Error ? err.message : String(err)
+    // Network errors keep the actual reason in `cause`. Never log the token: it is part of the
+    // URL, which errors can quote.
+    const reason = err instanceof Error && err.cause ? `${err} (${err.cause})` : String(err)
     console.error('[booking] Telegram alert failed:', reason.replaceAll(token, '<token>'))
   }
 }

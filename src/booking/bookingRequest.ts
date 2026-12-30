@@ -19,20 +19,18 @@ export const HONEYPOT_FIELD = 'website'
 export const DETAILS_MAX_LENGTH = 1000
 export const PEOPLE_MAX = 200
 
+/** Kraków time now. The Swedish locale formats dates as ISO 8601. */
+const formatVenueNow = (options?: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw', ...options }).format(new Date())
+
 /** Today's date at the venue, as `YYYY-MM-DD`, wherever the code runs. */
 export function venueToday(): string {
-  // The Swedish locale formats dates as ISO 8601.
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date())
+  return formatVenueNow()
 }
 
 /** Identifies a Booking Request by when it was sent, e.g. "BOOKING 2026-12-30 14:32:07". */
 export function bookingRequestCode(): string {
-  const sentAt = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Europe/Warsaw',
-    dateStyle: 'short',
-    timeStyle: 'medium',
-  }).format(new Date())
-  return `BOOKING ${sentAt}`
+  return `BOOKING ${formatVenueNow({ dateStyle: 'short', timeStyle: 'medium' })}`
 }
 
 const text = (value: unknown) =>
