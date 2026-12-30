@@ -3,6 +3,7 @@ import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
 import { fileURLToPath } from 'url'
+import { resendAdapter } from '@payloadcms/email-resend'
 // `@payloadcms/translations` is not a direct dependency; payload re-exports the
 // language packs under `payload/i18n/*`.
 import { pl } from 'payload/i18n/pl'
@@ -25,8 +26,6 @@ export default buildConfig({
     // date-fns pattern rendered with the Polish locale, e.g. "22 września 2026, 10:57"
     dateFormat: 'd MMMM yyyy, HH:mm',
     components: {
-      // Welcome block shown on the admin dashboard (seeding shortcut).
-      beforeDashboard: ['@/components/BeforeDashboard'],
       graphics: {
         Logo: '@/components/AdminGraphics#AdminLogo',
         Icon: '@/components/AdminGraphics#AdminIcon',
@@ -75,6 +74,11 @@ export default buildConfig({
     // Dev: Drizzle pushes the schema on boot. Prod: run `pnpm migrate`.
     push: process.env.NODE_ENV !== 'production',
     migrationDir: path.resolve(dirname, 'migrations'),
+  }),
+  email: resendAdapter({
+    defaultFromAddress: process.env.EMAIL_FROM || 'rezerwacje@biforhouse.pl',
+    defaultFromName: 'Bifor House',
+    apiKey: process.env.RESEND_API_KEY || '',
   }),
   collections: [Pages, Media, Users],
   cors: [getServerSideURL()].filter(Boolean),

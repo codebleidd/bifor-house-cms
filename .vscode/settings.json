@@ -1,5 +1,8 @@
 {
   "npm.packageManager": "pnpm",
+  "eslint.enable": true,
+  "eslint.useFlatConfig": true,
+  "biome.enabled": false,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "[typescript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
