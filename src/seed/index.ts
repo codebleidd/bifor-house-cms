@@ -1,13 +1,13 @@
 import type { Payload, PayloadRequest, RequiredDataFromCollectionSlug } from 'payload'
 
 import type { Page } from '@/payload-types'
-import { seedPages } from './data/pages'
+import { PRIVACY_POLICY_SLUG, seedPages } from './data/pages'
 import { footerData, navigationLabels, siteSettingsData } from './data/globals'
 
 /**
  * Development seed — Bifor House.
- * Creates an admin user, fills the three globals and upserts the four
- * pages (Start, Cennik, O nas, Lista gier) purely from library blocks.
+ * Creates an admin user, fills the three globals and upserts the five
+ * pages (Start, Cennik, O nas, Lista gier, Polityka prywatności) purely from library blocks.
  * Idempotent: re-running updates existing docs by slug / email.
  */
 
@@ -91,16 +91,6 @@ export async function seed({
   await ensureAdmin(payload, req)
 
   await payload.updateGlobal({
-    slug: 'siteSettings',
-    data: siteSettingsData,
-    depth: 0,
-    overrideAccess: true,
-    context: { disableRevalidate: true },
-    req,
-  })
-  payload.logger.info('✓ Ustawienia lokalu zapisane')
-
-  await payload.updateGlobal({
     slug: 'footer',
     data: footerData,
     depth: 0,
@@ -118,6 +108,16 @@ export async function seed({
       `✓ Strona zapisana: ${page.title} (/${page.slug === 'home' ? '' : page.slug})`,
     )
   }
+
+  await payload.updateGlobal({
+    slug: 'siteSettings',
+    data: { ...siteSettingsData, privacyPolicy: pagesBySlug.get(PRIVACY_POLICY_SLUG)?.id },
+    depth: 0,
+    overrideAccess: true,
+    context: { disableRevalidate: true },
+    req,
+  })
+  payload.logger.info('✓ Ustawienia lokalu zapisane')
 
   const navigationItems = navigationLabels.items.map(({ label, slug }) => {
     const page = pagesBySlug.get(slug)
@@ -137,5 +137,5 @@ export async function seed({
   })
   payload.logger.info('✓ Nawigacja zapisana')
 
-  payload.logger.info('✓ Gotowe — 4 strony, 12/12 bloków użytych.')
+  payload.logger.info('✓ Gotowe — 5 stron, 12/12 bloków użytych.')
 }

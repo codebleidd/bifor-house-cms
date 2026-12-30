@@ -17,6 +17,9 @@ export const revalidatePage: CollectionAfterChangeHook<Page> = ({
 
       revalidatePath(path)
       revalidateTag('pages-sitemap', 'max')
+      // Menu, footer and form links are cached with the page's slug, which may have changed.
+      revalidateTag('global_navigation', 'max')
+      revalidateTag('global_siteSettings', 'max')
     }
 
     // If the page was previously published, we need to revalidate the old path

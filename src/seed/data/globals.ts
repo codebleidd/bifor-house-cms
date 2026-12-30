@@ -16,6 +16,7 @@ export const siteSettingsData: SeedSiteSettings = {
     { name: 'Planszówki' },
     { name: 'Impreza okolicznościowa' },
   ],
+  dataController: 'Fenrir Michał Tombarkiewicz',
 }
 
 export const footerData: SeedFooter = {

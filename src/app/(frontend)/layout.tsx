@@ -3,6 +3,7 @@ import type React from 'react'
 
 import { Press_Start_2P, Space_Grotesk } from 'next/font/google'
 import { draftMode } from 'next/headers'
+import Script from 'next/script'
 
 import { AdminBar } from '@/components/AdminBar'
 import BookingDialog from '@/components/BookingDialog'
@@ -13,6 +14,7 @@ import CursorOrb from '@/components/CursorOrb'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { getServerSideURL } from '@/utilities/getURL'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { pagePath } from '@/utilities/pagePath'
 
 import './globals.css'
 
@@ -36,12 +38,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [navigation, footer, settings] = await Promise.all([
     getCachedGlobal('navigation', 1)(),
     getCachedGlobal('footer', 0)(),
-    getCachedGlobal('siteSettings', 0)(),
+    getCachedGlobal('siteSettings', 1)(),
   ])
 
   const activities = settings?.bookingActivities
     ?.map((activity) => activity.name)
     .filter((name): name is string => Boolean(name))
+
+  // Cookieless analytics (Umami). Off unless both variables are set, and never for previews.
+  const { UMAMI_SCRIPT_URL, UMAMI_WEBSITE_ID } = process.env
+  const analytics = !isEnabled && UMAMI_SCRIPT_URL && UMAMI_WEBSITE_ID
 
   return (
     <html className={`${spaceGrotesk.variable} ${pressStart.variable}`} lang="pl">
@@ -57,8 +63,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Navbar navigation={navigation} brandName={settings?.brandName} />
           <main>{children}</main>
           <Footer footer={footer} settings={settings} />
-          <BookingDialog />
+          <BookingDialog
+            dataController={settings?.dataController}
+            privacyHref={pagePath(settings?.privacyPolicy)}
+          />
         </BookingProvider>
+        {analytics && <Script src={UMAMI_SCRIPT_URL} data-website-id={UMAMI_WEBSITE_ID} />}
       </body>
     </html>
   )

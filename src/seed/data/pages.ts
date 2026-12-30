@@ -202,7 +202,7 @@ export const cennikPage: SeedPage = {
         {
           question: 'Czy trzeba rezerwować?',
           answer:
-            'W tygodniu zwykle nie, ale w piątki i soboty stanowiska schodzą szybko. Rezerwacja przez formularz zajmuje minutę.',
+            'W tygodniu zwykle nie, ale w piątki i soboty stanowiska schodzą szybko. Wysłanie zgłoszenia zajmuje minutę.',
         },
         {
           question: 'Jak rozliczacie czas?',
@@ -350,4 +350,56 @@ export const listaGierPage: SeedPage = {
   ],
 }
 
-export const seedPages: SeedPage[] = [homePage, cennikPage, oNasPage, listaGierPage]
+export const PRIVACY_POLICY_SLUG = 'polityka-prywatnosci'
+
+/** Polityka prywatności — pageHeader, richTextSection. Needs a legal review before launch. */
+export const privacyPolicyPage: SeedPage = {
+  title: 'Polityka prywatności',
+  slug: PRIVACY_POLICY_SLUG,
+  _status: 'published',
+  layout: [
+    {
+      blockType: 'pageHeader',
+      kicker: '// RODO',
+      heading: 'Polityka prywatności',
+      intro: 'Jakie dane zbieramy, po co i jakie masz prawa.',
+      accent: 'cyan',
+    },
+    {
+      blockType: 'richTextSection',
+      width: 'narrow',
+      appearance: { paddingTop: 'small' },
+      content: richText(
+        '## Kto jest administratorem danych',
+        'Administratorem Twoich danych osobowych jest Fenrir Michał Tombarkiewicz, Dolina 11, 30-222 Kraków, NIP 6772354787, REGON 369050673.',
+        'W sprawach dotyczących danych osobowych napisz na adres biforhouse@gmail.com.',
+        '## Formularz zgłoszenia',
+        'Gdy wysyłasz zgłoszenie, przetwarzamy podane przez Ciebie dane: imię i nazwisko, numer telefonu, datę wizyty, liczbę osób i wybraną atrakcję, a jeśli je podasz, także adres e-mail, godzinę i dodatkowe informacje. Prosimy, nie wpisuj tam danych wrażliwych, np. o zdrowiu.',
+        'Używamy ich, aby odpowiedzieć na zgłoszenie i ustalić szczegóły wizyty, czyli podjąć na Twoje żądanie działania przed zawarciem umowy (art. 6 ust. 1 lit. b RODO). Możemy ich też użyć do ustalenia, dochodzenia lub obrony roszczeń, co jest naszym prawnie uzasadnionym interesem (art. 6 ust. 1 lit. f RODO).',
+        'Podanie danych jest dobrowolne, ale bez pól wymaganych nie możemy przyjąć zgłoszenia.',
+        '## Jak długo przechowujemy dane',
+        'Zgłoszenia przechowujemy do 6 miesięcy od planowanej wizyty, a jeśli do niej nie dojdzie, do 6 miesięcy od ostatniego kontaktu. Dane z dokumentów księgowych przechowujemy przez okres wymagany przepisami prawa. Strona nie zapisuje zgłoszeń w swojej bazie danych.',
+        '## Komu przekazujemy dane',
+        'Dane powierzamy dostawcom, którzy pomagają nam prowadzić stronę i korespondencję: OVH (hosting strony), Resend (wysyłka wiadomości z formularza) i Google (skrzynka e-mail Gmail).',
+        'Resend i Google mogą przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w USA. Odbywa się to na podstawie decyzji Komisji Europejskiej stwierdzającej odpowiedni stopień ochrony (Data Privacy Framework) lub standardowych klauzul umownych.',
+        '## Bezpieczeństwo strony',
+        'Aby chronić formularz przed spamem, przez około 10 minut od wysłania zgłoszenia pamiętamy adres IP, z którego je wysłano. Adres IP może też trafić do logów serwera. Robimy to w ramach naszego prawnie uzasadnionego interesu, jakim jest bezpieczeństwo strony (art. 6 ust. 1 lit. f RODO).',
+        '## Statystyki i pliki cookie',
+        'Do statystyk odwiedzin używamy narzędzia Umami, które działa na naszym serwerze i nie zapisuje plików cookie. Pokazuje nam ono zbiorcze dane, np. liczbę odwiedzin i źródła ruchu. Korzystamy z niego w ramach prawnie uzasadnionego interesu, jakim jest ulepszanie strony (art. 6 ust. 1 lit. f RODO).',
+        'Mapa Google wczytuje się dopiero po kliknięciu przycisku „Pokaż mapę”. Google otrzymuje wtedy m.in. Twój adres IP i może zapisać własne pliki cookie na zasadach opisanych w swojej polityce prywatności.',
+        '## Twoje prawa',
+        'Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przenoszenia, a także prawo sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie. Aby z nich skorzystać, napisz na adres podany wyżej.',
+        'Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (uodo.gov.pl).',
+        'Nie podejmujemy wobec Ciebie decyzji w sposób zautomatyzowany i nie profilujemy Cię.',
+      ),
+    },
+  ],
+}
+
+export const seedPages: SeedPage[] = [
+  homePage,
+  cennikPage,
+  oNasPage,
+  listaGierPage,
+  privacyPolicyPage,
+]

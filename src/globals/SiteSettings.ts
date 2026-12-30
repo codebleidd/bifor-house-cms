@@ -32,5 +32,20 @@ export const SiteSettings: GlobalConfig = {
       admin: { description: 'Zasila listę wyboru w oknie rezerwacji.' },
       fields: [{ name: 'name', type: 'text', label: 'Nazwa', required: true }],
     },
+    {
+      name: 'dataController',
+      type: 'text',
+      label: 'Administrator danych osobowych',
+      admin: {
+        description: 'Pełna nazwa firmy. Widoczna w informacji RODO pod formularzem zgłoszenia.',
+      },
+    },
+    {
+      name: 'privacyPolicy',
+      type: 'relationship',
+      relationTo: 'pages',
+      label: 'Strona z polityką prywatności',
+      admin: { description: 'Link pojawia się w stopce i pod formularzem zgłoszenia.' },
+    },
   ],
 }
