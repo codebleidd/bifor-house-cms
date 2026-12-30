@@ -41,6 +41,8 @@ Utwórz plik `.env` w katalogu głównym:
 | `RESEND_API_KEY`         | Klucz API Resend                                                                                                  |
 | `EMAIL_FROM`             | Nadawca, domyślnie `rezerwacje@biforhouse.pl`. Domena musi mieć w Resend status Verified                          |
 | `BOOKING_EMAIL_TO`       | Skrzynka, na którą trafiają zgłoszenia. Bez niej formularz zwraca błąd                                            |
+| `TELEGRAM_BOT_TOKEN`     | Token bota z @BotFather. Bez niego lub bez ID czatu powiadomienia są pomijane                                     |
+| `TELEGRAM_CHAT_ID`       | Czat lub grupa, do której bot wysyła powiadomienia. Najpierw naciśnij Start albo dodaj bota do grupy              |
 
 Statystyki (Umami) włączają się, gdy ustawione są `UMAMI_SCRIPT_URL` i `UMAMI_WEBSITE_ID`.
 Strony są generowane statycznie, więc obie zmienne muszą być dostępne podczas `pnpm build`.

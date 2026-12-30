@@ -12,11 +12,33 @@ type ResendEmail = {
   text: string
 }
 
+/** The body of a Bot API sendMessage call. */
+type TelegramMessage = {
+  chat_id: string
+  text: string
+  parse_mode?: string
+  disable_notification?: boolean
+}
+
+const TOKEN = '123456:test-token'
+const CHAT_ID = '-1001234567890'
 const INBOX = 'inbox@example.com'
 const realFetch = globalThis.fetch
 
+/** Work Next.js would run once the guest has their response. */
+const background = vi.hoisted(() => [] as (() => Promise<void>)[])
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => Promise<void>) => background.push(task),
+}))
+const finishBackground = async () => {
+  for (const task of background.splice(0)) await task()
+}
+
 let sent: ResendEmail[]
 let resendResponse: () => Response
+let telegram: TelegramMessage[]
+let telegramResponse: () => Response
 let ipCounter = 0
 
 /** Every test gets its own visitor, so the rate limit never leaks between tests. */
@@ -46,10 +68,20 @@ function submit(body: unknown, ip = nextIp()) {
 beforeEach(() => {
   sent = []
   resendResponse = () => Response.json({ id: '49a3999c-0ce1-4ea6-ab68-afcd6dc2e794' })
+  telegram = []
+  telegramResponse = () => Response.json({ ok: true, result: { message_id: 1 } })
+  background.length = 0
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-10T12:00:00Z') })
   vi.stubEnv('BOOKING_EMAIL_TO', INBOX)
-  // The only fake is Resend's HTTP API.
+  vi.stubEnv('TELEGRAM_BOT_TOKEN', TOKEN)
+  vi.stubEnv('TELEGRAM_CHAT_ID', CHAT_ID)
+  // The only fakes are the HTTP APIs of Resend and Telegram.
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).startsWith('https://api.telegram.org/')) {
+      expect(String(input)).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`)
+      telegram.push(JSON.parse(String(init?.body)))
+      return telegramResponse()
+    }
     if (String(input) !== 'https://api.resend.com/emails') return realFetch(input, init)
     sent.push(JSON.parse(String(init?.body)))
     return resendResponse()
@@ -84,6 +116,15 @@ describe('POST /api/booking', () => {
       expect(sent[0].html).toContain(value)
     }
     expect(sent[0].html).toContain('href="tel:+48600700800"')
+  })
+
+  it('starts the subject with a code made of the Kraków time the request was sent', async () => {
+    vi.setSystemTime(new Date('2027-01-10T23:05:09Z'))
+    await submit(validRequest)
+
+    expect(sent[0].subject).toBe(
+      '[BOOKING 2027-01-11 00:05:09] Zgłoszenie: Simracing, 15.01.2027 — Anna Nowak',
+    )
   })
 
   it('marks an optional time, email and details as not provided', async () => {
@@ -189,7 +230,54 @@ describe('POST /api/booking', () => {
     expect((await submit(validRequest, ip)).status).toBe(200)
   })
 
-  describe('when the email cannot be sent', () => {
+  it('alerts Telegram after responding, then silently sends the text that finds the email', async () => {
+    const res = await submit(validRequest)
+    expect(res.status).toBe(200)
+    expect(telegram).toHaveLength(0)
+
+    await finishBackground()
+
+    // Exact messages, so no guest details can slip in.
+    expect(telegram).toEqual([
+      {
+        chat_id: CHAT_ID,
+        text: '🎮 Nowe zgłoszenie rezerwacji! Szczegóły znajdziesz w skrzynce e-mail.',
+      },
+      {
+        chat_id: CHAT_ID,
+        text: '<code>"BOOKING 2027-01-10 13:00:00"</code>',
+        parse_mode: 'HTML',
+        disable_notification: true,
+      },
+    ])
+    expect(sent[0].subject).toContain('[BOOKING 2027-01-10 13:00:00]')
+  })
+
+  it('skips Telegram for spam, mistakes and rate-limited requests', async () => {
+    const ip = nextIp()
+    await submit({ ...validRequest, website: 'https://spam.example' }, ip)
+    await submit({ ...validRequest, phone: '' }, ip)
+    for (let i = 0; i < 6; i++) await submit(validRequest, ip)
+    await finishBackground()
+
+    expect(sent).toHaveLength(5)
+    expect(telegram).toHaveLength(10)
+  })
+
+  it.each(['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'])(
+    'still emails the request when %s is not set',
+    async (name) => {
+      vi.stubEnv(name, '')
+
+      expect((await submit(validRequest)).status).toBe(200)
+      await finishBackground()
+
+      expect(sent).toHaveLength(1)
+      expect(telegram).toHaveLength(0)
+    },
+  )
+
+  describe('when something cannot be sent', () => {
     let logged: string
 
     beforeEach(() => {
@@ -219,7 +307,43 @@ describe('POST /api/booking', () => {
       expect(logged).toContain('domain is not verified')
       expect(logged).not.toContain('Anna')
       expect(logged).not.toContain('600 700 800')
+
+      await finishBackground()
+      expect(telegram).toHaveLength(0)
     })
+
+    it.each([
+      [
+        'refuses the message',
+        () =>
+          Response.json(
+            { ok: false, error_code: 400, description: 'Bad Request: chat not found' },
+            { status: 400 },
+          ),
+        'chat not found',
+      ],
+      [
+        'cannot be reached',
+        () => {
+          throw new TypeError(`Failed to parse URL from https://api.telegram.org/bot${TOKEN}/`)
+        },
+        'Failed to parse URL',
+      ],
+    ])(
+      'still succeeds when Telegram %s, logging why without the token or guest details',
+      async (_case, response, reason) => {
+        telegramResponse = response
+
+        expect((await submit(validRequest)).status).toBe(200)
+        await finishBackground()
+
+        expect(sent).toHaveLength(1)
+        expect(telegram).toHaveLength(1) // no code without its alert
+        expect(logged).toContain(reason)
+        expect(logged).not.toContain(TOKEN)
+        expect(logged).not.toContain('Anna')
+      },
+    )
 
     it('fails visibly when no recipient is configured', async () => {
       vi.stubEnv('BOOKING_EMAIL_TO', '')

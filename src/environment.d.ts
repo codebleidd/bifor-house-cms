@@ -10,6 +10,10 @@ declare global {
       EMAIL_FROM?: string
       /** Inbox that receives Booking Requests. */
       BOOKING_EMAIL_TO?: string
+      /** Alerts about Booking Requests. Skipped unless both are set. */
+      TELEGRAM_BOT_TOKEN?: string
+      /** A private chat or a group the bot belongs to. */
+      TELEGRAM_CHAT_ID?: string
       /** Read when pages are built, like the ID below. */
       UMAMI_SCRIPT_URL?: string
       UMAMI_WEBSITE_ID?: string

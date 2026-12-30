@@ -1,14 +1,15 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
-import { HONEYPOT_FIELD, parseBookingRequest } from '@/booking/bookingRequest'
+import { bookingRequestCode, HONEYPOT_FIELD, parseBookingRequest } from '@/booking/bookingRequest'
 import { bookingRequestEmail } from '@/booking/bookingRequestEmail'
 import { clientIp, takeSendSlot } from '@/booking/rateLimit'
+import { sendTelegramAlert } from '@/booking/telegramAlert'
 
 const fail = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status })
 
-/** Emails a Booking Request to the venue. Nothing is stored, and guest details are never logged. */
+/** Emails a Booking Request to the venue, then alerts staff on Telegram. Nothing is stored, and guest details are never logged. */
 export async function POST(req: Request) {
   const body: unknown = await req.json().catch(() => null)
 
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
     return fail(429, 'Wysłano zbyt wiele zgłoszeń. Spróbuj ponownie później.')
   }
 
+  const code = bookingRequestCode()
+
   try {
     const to = process.env.BOOKING_EMAIL_TO
     if (!to) throw new Error('BOOKING_EMAIL_TO is not set')
@@ -32,12 +35,14 @@ export async function POST(req: Request) {
     await payload.sendEmail({
       to,
       replyTo: parsed.data.email || undefined,
-      ...bookingRequestEmail(parsed.data),
+      ...bookingRequestEmail(parsed.data, code),
     })
   } catch (err) {
     console.error('[booking] sending failed:', err)
     return fail(502, 'Nie udało się wysłać zgłoszenia. Spróbuj ponownie za chwilę.')
   }
+
+  after(() => sendTelegramAlert(code))
 
   return NextResponse.json({ ok: true })
 }

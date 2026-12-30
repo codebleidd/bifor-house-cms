@@ -25,6 +25,16 @@ export function venueToday(): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date())
 }
 
+/** Identifies a Booking Request by when it was sent, e.g. "BOOKING 2026-12-30 14:32:07". */
+export function bookingRequestCode(): string {
+  const sentAt = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Warsaw',
+    dateStyle: 'short',
+    timeStyle: 'medium',
+  }).format(new Date())
+  return `BOOKING ${sentAt}`
+}
+
 const text = (value: unknown) =>
   typeof value === 'string' || typeof value === 'number' ? String(value).trim() : ''
 
