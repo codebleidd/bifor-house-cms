@@ -132,12 +132,18 @@ describe('POST /api/booking', () => {
     expect(sent).toHaveLength(0)
   })
 
-  it.each(['600700800', '+44 20 7946 0958', '(12) 345-67-89'])(
+  it.each(['600700800', '+44 20 7946 0958', '(12) 345-67-89', '(+44) 20 7946 0958', '030/1234567'])(
     'accepts the phone number %s',
     async (phone) => {
       expect((await submit({ ...validRequest, phone })).status).toBe(200)
     },
   )
+
+  it('makes a tappable number out of +44 (0)20…, where the (0) is not dialled from abroad', async () => {
+    await submit({ ...validRequest, phone: '+44 (0)20 7946 0958' })
+
+    expect(sent[0].html).toContain('href="tel:+442079460958"')
+  })
 
   it('decides what "today" is by Kraków time, not UTC', async () => {
     vi.setSystemTime(new Date('2027-01-10T23:30:00Z')) // 00:30 on the 11th in Kraków

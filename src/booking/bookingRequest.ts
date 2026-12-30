@@ -33,7 +33,7 @@ const isLine = (value: string) => /^\P{Cc}{1,100}$/u.test(value)
 
 function isPhone(value: string) {
   const digits = value.replace(/\D/g, '').length
-  return /^\+?[\d\s().-]+$/.test(value) && isLine(value) && digits >= 7 && digits <= 15
+  return /^\(?\+?[\d\s()./-]+$/.test(value) && isLine(value) && digits >= 7 && digits <= 15
 }
 
 const isEmail = (value: string) =>

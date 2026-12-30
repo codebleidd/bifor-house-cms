@@ -12,7 +12,7 @@ import {
 import { useBooking } from './BookingProvider'
 
 const FIELD =
-  'w-full rounded-[10px] border border-white/15 bg-white/[0.04] px-3.5 py-3.5 font-display text-base text-ink scheme-dark placeholder:text-faint focus:border-neon-cyan/60 focus:outline-none'
+  'w-full rounded-[10px] border border-white/15 bg-white/[0.04] px-3.5 py-3.5 font-display text-base text-ink scheme-dark placeholder:text-faint focus:border-neon-cyan/60 focus:ring-2 focus:ring-neon-cyan/50 focus:outline-none'
 const LABEL = 'flex flex-col gap-1.5 text-[0.85rem] text-muted-2'
 
 type FormState = {
@@ -241,22 +241,26 @@ export default function BookingDialog({
                   />
                 </div>
 
-                {(dataController || privacyHref) && (
-                  <p className="text-[0.85rem] leading-relaxed text-muted-2">
-                    {dataController && <>Administratorem Twoich danych jest {dataController}. </>}
-                    Użyjemy ich, aby odpowiedzieć na zgłoszenie.
-                    {privacyHref && (
-                      <>
-                        {' '}
-                        Szczegóły w{' '}
-                        <a href={privacyHref} target="_blank" rel="noopener" className="underline">
-                          Polityce prywatności
-                        </a>
-                        .
-                      </>
-                    )}
-                  </p>
-                )}
+                <p className="text-[0.85rem] leading-relaxed text-muted-2">
+                  {dataController && <>Administratorem Twoich danych jest {dataController}. </>}
+                  Użyjemy {dataController ? 'ich' : 'Twoich danych'}, aby odpowiedzieć na
+                  zgłoszenie.
+                  {privacyHref && (
+                    <>
+                      {' '}
+                      Szczegóły w{' '}
+                      <a
+                        href={privacyHref}
+                        target="_blank"
+                        rel="noopener"
+                        className="py-3.5 underline"
+                      >
+                        Polityce prywatności
+                      </a>
+                      .
+                    </>
+                  )}
+                </p>
 
                 {status === 'error' && (
                   <p role="alert" className="text-[0.9rem] text-neon-cyan">

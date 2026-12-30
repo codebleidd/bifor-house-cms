@@ -202,7 +202,7 @@ export const cennikPage: SeedPage = {
         {
           question: 'Czy trzeba rezerwować?',
           answer:
-            'W tygodniu zwykle nie, ale w piątki i soboty stanowiska schodzą szybko. Rezerwacja przez formularz zajmuje minutę.',
+            'W tygodniu zwykle nie, ale w piątki i soboty stanowiska schodzą szybko. Wysłanie zgłoszenia zajmuje minutę.',
         },
         {
           question: 'Jak rozliczacie czas?',

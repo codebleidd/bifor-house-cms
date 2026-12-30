@@ -15,7 +15,9 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => HTML_E
 /** Builds the notification staff receive for a Booking Request. */
 export function bookingRequestEmail(request: BookingRequest) {
   const date = formatDate(request.date)
-  const tel = request.phone.replace(/[^\d+]/g, '')
+  // In "+44 (0)20…" the (0) is only dialled inside the country.
+  const phone = request.phone.includes('+') ? request.phone.replace('(0)', '') : request.phone
+  const tel = phone.replace(/[^\d+]/g, '')
 
   const fields: { label: string; value: string; href?: string }[] = [
     { label: 'Imię i nazwisko', value: request.name },
