@@ -1410,6 +1410,14 @@ export interface SiteSetting {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Pełna nazwa firmy. Widoczna w informacji RODO pod formularzem zgłoszenia.
+   */
+  dataController?: string | null;
+  /**
+   * Link pojawia się w stopce i pod formularzem zgłoszenia.
+   */
+  privacyPolicy?: (number | null) | Page;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1473,6 +1481,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         name?: T;
         id?: T;
       };
+  dataController?: T;
+  privacyPolicy?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

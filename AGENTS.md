@@ -24,7 +24,7 @@ executable spec, not the deliverable.
    spread as props, typed by the generated interface (`interfaceName` on every block config;
    run `pnpm generate:types` after schema edits). Never hand-write block prop types.
 5. **Server components by default.** Only interactive leaves get `'use client'`
-   (CtaButton, BookingDialog/Provider, Navbar, FaqAccordion). TypeScript strict, no `any`
+   (CtaButton, BookingDialog/Provider, Navbar, FaqAccordion, MapFrame). TypeScript strict, no `any`
    except the single documented cast in `blocks/index.ts`. Postgres IDs are numbers.
 6. **Shared before local.** Reuse `sectionClass`, `CONTAINER`, `GUTTER`, `HEADING`,
    `autoGrid`, the accent maps, `ctaArrayField`, `mediaField`.
@@ -47,7 +47,7 @@ executable spec, not the deliverable.
 ```bash
 pnpm db:up          # Postgres 17 in Docker
 pnpm dev            # schema pushed automatically in dev
-pnpm seed           # admin user + globals + 4 pages using all 12 blocks
+pnpm seed           # admin user + globals + 5 pages using all 12 blocks
 pnpm generate:types # after any schema change
 pnpm typecheck && pnpm lint
 ```

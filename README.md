@@ -16,7 +16,7 @@ wybieranych z wizualnego pickera w panelu admina.
 
 ## Wymagania
 
-Node 22, pnpm 10, Docker (dla lokalnego Postgresa).
+Node 22, pnpm 12, Docker (dla lokalnego Postgresa).
 
 ## Uruchomienie
 
@@ -24,7 +24,7 @@ Node 22, pnpm 10, Docker (dla lokalnego Postgresa).
 pnpm install
 pnpm db:up          # Postgres 17 w Dockerze (docker-compose.yml)
 pnpm dev            # http://localhost:3000, panel: /admin
-pnpm seed           # opcjonalnie: admin + globalsy + 4 strony demo
+pnpm seed           # opcjonalnie: admin + globalsy + 5 stron demo
 ```
 
 ## Zmienne środowiskowe
@@ -38,6 +38,12 @@ Utwórz plik `.env` w katalogu głównym:
 | `NEXT_PUBLIC_SERVER_URL` | Publiczny adres serwisu, np. `http://localhost:3000`                                                              |
 | `SEED_ADMIN_EMAIL`       | E-mail konta administratora tworzonego przez `pnpm seed`                                                          |
 | `SEED_ADMIN_PASSWORD`    | Hasło tego konta                                                                                                  |
+| `RESEND_API_KEY`         | Klucz API Resend                                                                                                  |
+| `EMAIL_FROM`             | Nadawca, domyślnie `rezerwacje@biforhouse.pl`. Domena musi mieć w Resend status Verified                          |
+| `BOOKING_EMAIL_TO`       | Skrzynka, na którą trafiają zgłoszenia. Bez niej formularz zwraca błąd                                            |
+
+Statystyki (Umami) włączają się, gdy ustawione są `UMAMI_SCRIPT_URL` i `UMAMI_WEBSITE_ID`.
+Strony są generowane statycznie, więc obie zmienne muszą być dostępne podczas `pnpm build`.
 
 Opcjonalnie: `PREVIEW_SECRET` (podgląd wersji roboczych), `CRON_SECRET` (zadania cykliczne).
 
@@ -47,6 +53,7 @@ Opcjonalnie: `PREVIEW_SECRET` (podgląd wersji roboczych), `CRON_SECRET` (zadani
 src/
   app/(frontend)/           layout, globals.css, [[...slug]], /api/booking
   app/(payload)/            panel administracyjny
+  booking/                  zgłoszenia: walidacja, treść e-maila, limit wysyłki
   blocks/
     index.ts                rejestr: blockConfigs / blockComponents / inlineBlockSlugs
     RenderBlocks.tsx        mapuje page.layout na komponenty
@@ -59,6 +66,17 @@ src/
   hooks/                    rewalidacja stron i globalsów
   seed/                     dane startowe
 ```
+
+## Zgłoszenia i prywatność
+
+- Formularz wysyła e-mail przez `/api/booking`. Zgłoszeń nie zapisujemy w bazie ani w logach.
+- Limit to 5 zgłoszeń na adres IP w 10 minut, liczony w pamięci jednego procesu. Reverse proxy
+  musi dopisywać adres klienta na końcu `X-Forwarded-For` (Nginx:
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`). Bez tego wszyscy goście
+  mają wspólny limit.
+- Mapa Google wczytuje się dopiero po kliknięciu. Nowe osadzenia i skrypty, które zapisują pliki
+  cookie, wymagają zgody odwiedzającego i zmiany polityki prywatności.
+- Administratora danych i stronę polityki ustawia się w panelu: Ustawienia lokalu.
 
 ## Dodanie nowego bloku
 

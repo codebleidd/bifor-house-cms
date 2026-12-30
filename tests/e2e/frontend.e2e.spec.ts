@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test.describe('Frontend', () => {
   test('can load homepage', async ({ page }) => {
-    await page.goto('http://localhost:3000')
+    await page.goto('/')
 
     await expect(page).toHaveTitle(/Bifor House/)
 
@@ -13,7 +13,7 @@ test.describe('Frontend', () => {
   })
 
   test('shows the booking CTA in the navbar', async ({ page }) => {
-    await page.goto('http://localhost:3000')
+    await page.goto('/')
 
     const nav = page.locator('nav').first()
     await expect(nav).toBeVisible()
