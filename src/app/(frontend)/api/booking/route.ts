@@ -2,10 +2,14 @@ import { after, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
-import { bookingRequestCode, HONEYPOT_FIELD, parseBookingRequest } from '@/booking/bookingRequest'
-import { bookingRequestEmail } from '@/booking/bookingRequestEmail'
-import { clientIp, takeSendSlot } from '@/booking/rateLimit'
-import { sendTelegramAlert } from '@/booking/telegramAlert'
+import {
+  bookingRequestCode,
+  HONEYPOT_FIELD,
+  parseBookingRequest,
+} from '@/modules/booking/bookingRequest'
+import { bookingRequestEmail } from '@/modules/booking/bookingRequestEmail'
+import { clientIp, takeSendSlot } from '@/modules/booking/rateLimit'
+import { sendTelegramAlert } from '@/modules/booking/telegramAlert'
 
 const fail = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status })
 

@@ -8,7 +8,7 @@ import {
   HONEYPOT_FIELD,
   PEOPLE_MAX,
   venueToday,
-} from '@/booking/bookingRequest'
+} from '@/modules/booking/bookingRequest'
 import { useBooking } from './BookingProvider'
 
 const FIELD =
