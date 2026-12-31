@@ -82,6 +82,57 @@ test.describe('Booking Request form', () => {
     await expect(submit).toBeInViewport({ ratio: 1 })
   })
 
+  test('fills a phone screen and keeps the close button in reach while scrolling', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    const dialog = await openForm(page)
+    expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 664 })
+
+    await dialog.getByRole('button', { name: 'WYŚLIJ ZGŁOSZENIE' }).scrollIntoViewIfNeeded()
+    await expect(dialog.getByRole('button', { name: 'Zamknij' })).toBeInViewport({ ratio: 1 })
+  })
+
+  test('stays above the on-screen keyboard, with the last field and submit in reach', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    const dialog = await openForm(page)
+    const details = dialog.getByLabel(/Dodatkowe informacje/)
+    await details.focus()
+
+    // Phones report the keyboard only by shrinking the visual viewport.
+    await page.evaluate(() => {
+      Object.defineProperty(window.visualViewport, 'height', { value: 330 })
+      window.visualViewport?.dispatchEvent(new Event('resize'))
+    })
+    const bottom = async (el: typeof details) => {
+      const box = await el.boundingBox()
+      return box ? Math.floor(box.y + box.height) : Infinity // ignore sub-pixel rounding
+    }
+    await expect.poll(() => bottom(dialog)).toBe(330)
+    expect(await bottom(details)).toBeLessThanOrEqual(330)
+
+    const submit = dialog.getByRole('button', { name: 'WYŚLIJ ZGŁOSZENIE' })
+    await submit.scrollIntoViewIfNeeded()
+    expect(await bottom(submit)).toBeLessThanOrEqual(330)
+  })
+
+  test('sets the number of people with the plus and minus buttons', async ({ page }) => {
+    const submissions = await stubBookingApi(page)
+    const dialog = await openForm(page)
+    await fillRequiredFields(page)
+    const fewer = dialog.getByRole('button', { name: 'Mniej osób' })
+    await fewer.click()
+    await expect(dialog.getByLabel('Osoby')).toHaveValue('1')
+    await expect(fewer).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Więcej osób' }).click({ clickCount: 3 })
+    await dialog.getByRole('button', { name: 'WYŚLIJ ZGŁOSZENIE' }).click()
+
+    await expect(dialog).toContainText('Otrzymaliśmy Twoje zgłoszenie')
+    expect(submissions[0].people).toBe('4')
+  })
+
   test('names the data controller and opens the privacy policy in a new tab', async ({ page }) => {
     const dialog = await openForm(page)
     await expect(dialog).toContainText('Fenrir Michał Tombarkiewicz')
